@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ChangeEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useCategories, useTemplates } from '../hooks/useDB';
 import CategoryPicker from '../components/CategoryPicker';
@@ -48,22 +48,27 @@ export default function AddTransaction() {
     if (!amount || parseAmount(amount) <= 0) return alert('Nhập số tiền');
     if (!categoryId) return alert('Chọn danh mục');
     setSaving(true);
+
     const data: Transaction = {
-  amount: parseAmount(amount),
-  categoryId,
-  dateStr,
-  createdAt: new Date().toISOString(),
-  note: note.trim() || undefined,
-  tags: tags.trim() ? tags.trim().split(/\s+/).filter(Boolean) : undefined,
-  image,
-  deleted: false
-};
-if (editId) {
-  await db.transactions.put({ ...data, id: Number(editId) });
-} else {
-  await db.transactions.add(data);
-  await checkBudgetAlert();
-}
+      amount: parseAmount(amount),
+      categoryId,
+      dateStr,
+      createdAt: new Date().toISOString(),
+      note: note.trim() || undefined,
+      tags: tags.trim()
+        ? tags.trim().split(/\s+/).filter(x => x.length > 0)
+        : undefined,
+      image,
+      deleted: false
+    };
+
+    if (editId) {
+      await db.transactions.put({ ...data, id: Number(editId) });
+    } else {
+      await db.transactions.add(data);
+      await checkBudgetAlert();
+    }
+
     setSaving(false);
     nav(-1);
   };
@@ -71,9 +76,11 @@ if (editId) {
   const handleDelete = async () => {
     if (!editId) return;
     if (!confirm('Xóa khoản chi này?')) return;
-    await db.transactions.update(Number(editId), { deleted: true });
     const id = Number(editId);
-    // toast undo qua alert đơn giản — hoặc dùng state
+    const existing = await db.transactions.get(id);
+    if (existing) {
+      await db.transactions.put({ ...existing, deleted: true });
+    }
     nav(-1);
     setTimeout(async () => {
       const t = await db.transactions.get(id);
@@ -81,7 +88,7 @@ if (editId) {
     }, 5000);
   };
 
-  const handleImage = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImage = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) return alert('Ảnh tối đa 2MB');
@@ -102,10 +109,11 @@ if (editId) {
         <h1 className="font-bold text-lg text-gray-900 dark:text-gray-100">
           {editId ? 'Sửa khoản chi' : 'Thêm khoản chi'}
         </h1>
-        {editId && (
+        {editId ? (
           <button onClick={handleDelete} className="text-red-500 text-sm">Xóa</button>
+        ) : (
+          <span />
         )}
-        {!editId && <span />}
       </div>
 
       {/* Amount */}
@@ -191,7 +199,12 @@ if (editId) {
         {image && (
           <div className="mt-2 relative inline-block">
             <img src={image} className="max-h-32 rounded-lg" />
-            <button onClick={() => setImage(undefined)} className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 text-xs">×</button>
+            <button
+              onClick={() => setImage(undefined)}
+              className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 text-xs"
+            >
+              ×
+            </button>
           </div>
         )}
       </div>
