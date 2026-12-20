@@ -48,7 +48,7 @@ export default function AddTransaction() {
     if (!amount || parseAmount(amount) <= 0) return alert('Nhập số tiền');
     if (!categoryId) return alert('Chọn danh mục');
     setSaving(true);
-    const data: Transaction = {
+    const data: Partial<Transaction> = {
       amount: parseAmount(amount),
       categoryId,
       dateStr,
