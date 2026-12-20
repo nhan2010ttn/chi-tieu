@@ -48,22 +48,22 @@ export default function AddTransaction() {
     if (!amount || parseAmount(amount) <= 0) return alert('Nhập số tiền');
     if (!categoryId) return alert('Chọn danh mục');
     setSaving(true);
-    const data: Partial<Transaction> = {
-      amount: parseAmount(amount),
-      categoryId,
-      dateStr,
-      createdAt: new Date().toISOString(),
-      note: note.trim() || undefined,
-      tags: tags.trim() ? tags.trim().split(/\s+/).filter(Boolean) : undefined,
-      image,
-      deleted: false
-    };
-    if (editId) {
-      await db.transactions.update(Number(editId), data);
-    } else {
-      await db.transactions.add(data);
-      await checkBudgetAlert();
-    }
+    const data: Transaction = {
+  amount: parseAmount(amount),
+  categoryId,
+  dateStr,
+  createdAt: new Date().toISOString(),
+  note: note.trim() || undefined,
+  tags: tags.trim() ? tags.trim().split(/\s+/).filter(Boolean) : undefined,
+  image,
+  deleted: false
+};
+if (editId) {
+  await db.transactions.put({ ...data, id: Number(editId) });
+} else {
+  await db.transactions.add(data);
+  await checkBudgetAlert();
+}
     setSaving(false);
     nav(-1);
   };
